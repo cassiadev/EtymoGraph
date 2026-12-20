@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.em
  */
 private val SUBSCRIPT_SHIFT = BaselineShift(-0.25f)
 
-internal fun displayTextOf(text: String): AnnotatedString = buildAnnotatedString {
+fun displayTextOf(text: String): AnnotatedString = buildAnnotatedString {
     for (c in text) {
         when (c) {
             // 기본 BaselineShift.Subscript(-0.5)는 숫자를 글꼴의 아래쪽 여백 밖까지 내려 줄 높이를 늘리고, 그 아래 줄을 밀어낸다.

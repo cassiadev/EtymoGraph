@@ -79,11 +79,14 @@ internal fun relationColor(type: RelationType): Color = when (type) {
 internal val LocalHeadwordFont = staticCompositionLocalOf<FontFamily> { FontFamily.Serif }
 
 @Composable
+fun etymoHeadwordFontFamily(): FontFamily = FontFamily(
+    Font(Res.font.noto_serif, FontWeight.Normal),
+    Font(Res.font.noto_serif, FontWeight.SemiBold),
+)
+
+@Composable
 internal fun EtymoTheme(content: @Composable () -> Unit) {
-    val headword = FontFamily(
-        Font(Res.font.noto_serif, FontWeight.Normal),
-        Font(Res.font.noto_serif, FontWeight.SemiBold),
-    )
+    val headword = etymoHeadwordFontFamily()
     MaterialTheme(
         colors = lightColors(
             primary = Palette.Ink,

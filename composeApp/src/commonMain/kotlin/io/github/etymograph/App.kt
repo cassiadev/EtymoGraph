@@ -77,21 +77,36 @@ import io.github.etymograph.ui.displayTextOf
 /**
  * 앱 루트. 상태는 여기서만 바꾸고 하위 화면은 값과 이벤트 콜백만 받는다.
  * 학습 기록의 저장 방식은 플랫폼 진입점이 [initialLearned]·[onLearnedChange]로 정한다.
+ * Android 폰↔안경처럼 여러 화면이 같은 지도 상태를 공유할 때는 [explorerState]·[onExplorerStateChange]·[learnedState]를 외부에서 주입한다.
  */
 @Composable
-fun App(initialLearned: Set<String> = emptySet(), onLearnedChange: (Set<String>) -> Unit = {}) {
+fun App(
+    initialLearned: Set<String> = emptySet(),
+    onLearnedChange: (Set<String>) -> Unit = {},
+    explorerState: ExplorerState? = null,
+    onExplorerStateChange: ((ExplorerState) -> Unit)? = null,
+    learnedState: Set<String>? = null,
+    topBarActions: (@Composable () -> Unit)? = null,
+) {
     val lexicon = SampleLexicon
-    var explorer by remember { mutableStateOf(ExplorerState()) }
-    var viewport by remember { mutableStateOf(Viewport()) }
-    var learned by remember { mutableStateOf(initialLearned) }
+    var internalExplorer by remember { mutableStateOf(ExplorerState()) }
+    val explorer = explorerState ?: internalExplorer
+    fun updateExplorer(next: ExplorerState) {
+        if (onExplorerStateChange != null) onExplorerStateChange(next)
+        else internalExplorer = next
+    }
+
+    var viewport by remember(explorer.mapNumber) { mutableStateOf(Viewport()) }
+    var internalLearned by remember { mutableStateOf(initialLearned) }
+    val learned = learnedState ?: internalLearned
 
     fun startFrom(id: String) {
-        explorer = explorer.withNewRoot(lexicon, id)
-        viewport = Viewport()
+        updateExplorer(explorer.withNewRoot(lexicon, id))
     }
     val toggleLearned = { id: String ->
-        learned = if (id in learned) learned - id else learned + id
-        onLearnedChange(learned)
+        val next = if (id in learned) learned - id else learned + id
+        if (learnedState == null) internalLearned = next
+        onLearnedChange(next)
     }
 
     EtymoTheme {
@@ -100,7 +115,8 @@ fun App(initialLearned: Set<String> = emptySet(), onLearnedChange: (Set<String>)
                 lexicon = lexicon,
                 canGoBack = explorer.history.isNotEmpty(),
                 onSearch = ::startFrom,
-                onBack = { explorer = explorer.withPreviousMap(); viewport = Viewport() },
+                onBack = { updateExplorer(explorer.withPreviousMap()) },
+                extraActions = topBarActions,
             )
             Divider(color = Palette.Rule)
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -111,8 +127,8 @@ fun App(initialLearned: Set<String> = emptySet(), onLearnedChange: (Set<String>)
                         learned = learned,
                         viewport = viewport,
                         onViewportChange = { change -> viewport = change(viewport) },
-                        onSelect = { explorer = explorer.withSelection(it) },
-                        onExpand = { explorer = explorer.withExpanded(lexicon, it).withSelection(it) },
+                        onSelect = { updateExplorer(explorer.withSelection(it)) },
+                        onExpand = { updateExplorer(explorer.withExpanded(lexicon, it).withSelection(it)) },
                         onStart = ::startFrom,
                         modifier = modifier,
                     )
@@ -123,8 +139,8 @@ fun App(initialLearned: Set<String> = emptySet(), onLearnedChange: (Set<String>)
                         state = explorer,
                         learned = learned,
                         onToggleLearned = toggleLearned,
-                        onReveal = { explorer = explorer.withRevealed(lexicon, it) },
-                        onExpand = { explorer = explorer.withExpanded(lexicon, it) },
+                        onReveal = { updateExplorer(explorer.withRevealed(lexicon, it)) },
+                        onExpand = { updateExplorer(explorer.withExpanded(lexicon, it)) },
                         onStart = ::startFrom,
                         modifier = modifier,
                     )
@@ -155,6 +171,7 @@ private fun TopBar(
     canGoBack: Boolean,
     onSearch: (String) -> Unit,
     onBack: () -> Unit,
+    extraActions: (@Composable () -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     val results = remember(query) { lexicon.search(query) }
@@ -178,7 +195,12 @@ private fun TopBar(
         }
     }
     // 지도를 맞추는 "전체 보기"는 지도 안의 확대·축소 버튼 옆에 둔다.
-    val tools = @Composable { QuietButton("← 이전 지도", enabled = canGoBack, onClick = onBack) }
+    val tools = @Composable {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            extraActions?.invoke()
+            QuietButton("← 이전 지도", enabled = canGoBack, onClick = onBack)
+        }
+    }
     val searchButton = @Composable {
         Button(onClick = ::submit, enabled = results.isNotEmpty(), elevation = null, modifier = Modifier.height(44.dp)) { Text("검색") }
     }
@@ -271,7 +293,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSubmit
 
 /** 상단의 보조 동작. 강조색은 검색 버튼에만 쓰고, 나머지는 잉크색 테두리 버튼으로 둔다. */
 @Composable
-private fun QuietButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun QuietButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
