@@ -89,6 +89,9 @@ fun App(
     topBarActions: (@Composable () -> Unit)? = null,
 ) {
     val lexicon = SampleLexicon
+    require((explorerState == null) == (onExplorerStateChange == null)) {
+        "explorerState and onExplorerStateChange must either both be provided or both be null."
+    }
     var internalExplorer by remember { mutableStateOf(ExplorerState()) }
     val explorer = explorerState ?: internalExplorer
     fun updateExplorer(next: ExplorerState) {
@@ -114,7 +117,7 @@ fun App(
             TopBar(
                 lexicon = lexicon,
                 canGoBack = explorer.history.isNotEmpty(),
-                onSearch = ::startFrom,
+                onSearch = { startFrom(it) },
                 onBack = { updateExplorer(explorer.withPreviousMap()) },
                 extraActions = topBarActions,
             )
@@ -129,7 +132,7 @@ fun App(
                         onViewportChange = { change -> viewport = change(viewport) },
                         onSelect = { updateExplorer(explorer.withSelection(it)) },
                         onExpand = { updateExplorer(explorer.withExpanded(lexicon, it).withSelection(it)) },
-                        onStart = ::startFrom,
+                        onStart = { startFrom(it) },
                         modifier = modifier,
                     )
                 }
@@ -141,7 +144,7 @@ fun App(
                         onToggleLearned = toggleLearned,
                         onReveal = { updateExplorer(explorer.withRevealed(lexicon, it)) },
                         onExpand = { updateExplorer(explorer.withExpanded(lexicon, it)) },
-                        onStart = ::startFrom,
+                        onStart = { startFrom(it) },
                         modifier = modifier,
                     )
                 }
@@ -202,7 +205,7 @@ private fun TopBar(
         }
     }
     val searchButton = @Composable {
-        Button(onClick = ::submit, enabled = results.isNotEmpty(), elevation = null, modifier = Modifier.height(44.dp)) { Text("검색") }
+        Button(onClick = { submit() }, enabled = results.isNotEmpty(), elevation = null, modifier = Modifier.height(44.dp)) { Text("검색") }
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -212,7 +215,7 @@ private fun TopBar(
                 // 넓은 화면: 이름, 검색, 보조 버튼을 한 줄에 둔다.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     brand(Modifier.width(250.dp))
-                    SearchField(query = query, onQueryChange = { query = it }, onSubmit = ::submit, modifier = Modifier.width(460.dp))
+                    SearchField(query = query, onQueryChange = { query = it }, onSubmit = { submit() }, modifier = Modifier.width(460.dp))
                     Spacer(Modifier.width(8.dp))
                     searchButton()
                     Spacer(Modifier.weight(1f))
@@ -229,7 +232,7 @@ private fun TopBar(
                     tools()
                 }
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SearchField(query = query, onQueryChange = { query = it }, onSubmit = ::submit, modifier = Modifier.weight(1f))
+                    SearchField(query = query, onQueryChange = { query = it }, onSubmit = { submit() }, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     searchButton()
                 }
