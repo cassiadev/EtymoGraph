@@ -7,6 +7,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,6 +36,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -273,7 +280,9 @@ class ProjectedEtymoActivity : ComponentActivity() {
         }
         val activeWordId = (cards.firstOrNull() as? GlassesCard.Headword)?.word?.id
         val scope = rememberCoroutineScope()
+        val density = LocalDensity.current
         val stackFocusRequester = remember { FocusRequester() }
+        var stackViewportHeightPx by remember { mutableIntStateOf(0) }
         var scrollJob by remember { mutableStateOf<Job?>(null) }
         var pendingTargetIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -295,12 +304,31 @@ class ProjectedEtymoActivity : ComponentActivity() {
             if (cards.isEmpty()) return
             val baseIndex = pendingTargetIndex ?: stackState.topItem
             val target = (baseIndex + delta).coerceIn(0, cards.lastIndex)
+            if (target == stackState.topItem && pendingTargetIndex == null && stackState.topItemOffsetFraction == 0f) return
             pendingTargetIndex = target
             scrollJob?.cancel()
             scrollJob = scope.launch {
                 try {
-                    // glimmer alpha24에서 animateScrollToItem은 75ms 부근의 내부 notifyAutoFocus가 BringIntoView와 충돌해
-                    // MutationInterruptedException으로 취소되며 2→3 구간에서 멈춘다. 즉시 스냅(scrollToItem)으로 회피한다.
+                    // glimmer alpha24의 VerticalStack 내부 RevealAreaSize(18.dp)를 제외한 페이지 높이로 직접 보간한다.
+                    // MutatePriority.PreventUserInput을 써야 내부 notifyAutoFocus → BringIntoView(Default)에 의해
+                    // 애니메이션이 MutationInterruptedException으로 중단되지 않는다.
+                    val revealPx = with(density) { 18.dp.roundToPx() }
+                    val pageSizePx = (stackViewportHeightPx - revealPx).toFloat()
+                    if (pageSizePx > 0f) {
+                        val currentPos = stackState.topItem + stackState.topItemOffsetFraction
+                        val totalDistance = (target - currentPos) * pageSizePx
+                        stackState.scroll(MutatePriority.PreventUserInput) {
+                            var prev = 0f
+                            animate(
+                                initialValue = 0f,
+                                targetValue = totalDistance,
+                                animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+                            ) { value, _ ->
+                                scrollBy(value - prev)
+                                prev = value
+                            }
+                        }
+                    }
                     stackState.scrollToItem(target)
                 } finally {
                     if (pendingTargetIndex == target) {
@@ -365,6 +393,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .onSizeChanged { stackViewportHeightPx = it.height }
                     .focusRequester(stackFocusRequester),
             ) {
                 items(
