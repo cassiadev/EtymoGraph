@@ -299,7 +299,9 @@ class ProjectedEtymoActivity : ComponentActivity() {
             scrollJob?.cancel()
             scrollJob = scope.launch {
                 try {
-                    stackState.animateScrollToItem(target)
+                    // glimmer alpha24에서 animateScrollToItem은 75ms 부근의 내부 notifyAutoFocus가 BringIntoView와 충돌해
+                    // MutationInterruptedException으로 취소되며 2→3 구간에서 멈춘다. 즉시 스냅(scrollToItem)으로 회피한다.
+                    stackState.scrollToItem(target)
                 } finally {
                     if (pendingTargetIndex == target) {
                         pendingTargetIndex = null
