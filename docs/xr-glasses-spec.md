@@ -49,6 +49,7 @@ AGP 9부터는 `com.android.application`과 KMP 플러그인을 같은 모듈에
 - **추후 검토(UX · 타 XR 장비 확장 전 별도 작업 선행)**:
   - Display Glasses 지도 초기 카메라를 `포커스` 대신 `전체 조감도` 기본값으로 바꿀지 여부는 실사용·데이터 규모를 더 본 뒤 결정.
   - 단어 펼치기·어원 탐색 중심으로 볼 때 **학습 완료 표시·토글 기능이 실제로 필요한지**와, 단어 체계가 대규모로 늘어났을 때의 **다음 단어/학습 큐 탐색 UX**를 별도 작업으로 먼저 정리한 뒤 다른 XR 장비(유선 Android XR, Vision Pro 등)로 확장.
+  - **Glimmer 업그레이드 후 확인(`1.0.0-alpha24` 우회 제거)**: 현재 `ProjectedEtymoActivity`는 `VerticalStack`의 `notifyAutoFocus` ↔ `BringIntoView` 충돌(`MutationInterruptedException`) 때문에 `StackState.scroll(MutatePriority.PreventUserInput)`으로 500ms 보간 스크롤을 직접 구동 중. 추후 `androidx.xr.glimmer` 베타/정식 업그레이드 시 `StackState.animateScrollToItem()`이 2→3 구간 포함 전 카드에서 끊김 없이 동작하는지 재확인하고, 해결됐으면 수동 보간 우회를 제거.
 
 ### Step 3: 향후 확장 기능 (보류 사양)
 
