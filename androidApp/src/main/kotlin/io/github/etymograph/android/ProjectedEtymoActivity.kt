@@ -7,6 +7,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -179,32 +180,41 @@ class ProjectedEtymoActivity : ComponentActivity() {
                                 confirmExitPending = true
                             }
                         }
-                        when (screen) {
-                            GlassesScreen.MAP -> GlassesMapHud(
-                                lexicon = SampleLexicon,
-                                state = EtymoSession.explorer,
-                                learned = EtymoSession.learned,
-                                viewMode = EtymoSession.mapViewMode,
-                                focusOnModeChip = focusOnModeChip,
-                                onFocusOnModeChipChange = { focusOnModeChip = it },
-                                confirmExitPending = confirmExitPending,
-                                onSelect = { EtymoSession.selectWord(it) },
-                                onExpand = { EtymoSession.expandWord(it) },
-                                onToggleViewMode = { EtymoSession.toggleMapViewMode() },
-                                onClearExitWarning = { confirmExitPending = false },
-                                onOpenDetail = { screen = GlassesScreen.DETAIL_CARDS },
-                                onRegisterKeyHandler = { activeKeyHandler = it },
-                                onUnregisterKeyHandler = { if (activeKeyHandler === it) activeKeyHandler = null },
-                            )
+                        Crossfade(
+                            targetState = screen,
+                            animationSpec = tween(durationMillis = 160),
+                            label = "glassesScreen",
+                        ) { targetScreen ->
+                            val isActive = targetScreen == screen
+                            when (targetScreen) {
+                                GlassesScreen.MAP -> GlassesMapHud(
+                                    lexicon = SampleLexicon,
+                                    state = EtymoSession.explorer,
+                                    learned = EtymoSession.learned,
+                                    viewMode = EtymoSession.mapViewMode,
+                                    isActive = isActive,
+                                    focusOnModeChip = focusOnModeChip,
+                                    onFocusOnModeChipChange = { focusOnModeChip = it },
+                                    confirmExitPending = confirmExitPending,
+                                    onSelect = { EtymoSession.selectWord(it) },
+                                    onExpand = { EtymoSession.expandWord(it) },
+                                    onToggleViewMode = { EtymoSession.toggleMapViewMode() },
+                                    onClearExitWarning = { confirmExitPending = false },
+                                    onOpenDetail = { screen = GlassesScreen.DETAIL_CARDS },
+                                    onRegisterKeyHandler = { activeKeyHandler = it },
+                                    onUnregisterKeyHandler = { if (activeKeyHandler === it) activeKeyHandler = null },
+                                )
 
-                            GlassesScreen.DETAIL_CARDS -> GlassesEtymologyCards(
-                                stackState = detailStackState,
-                                lastDetailWordId = lastDetailWordId,
-                                onDetailWordShown = { lastDetailWordId = it },
-                                onBackToMap = { screen = GlassesScreen.MAP },
-                                onRegisterKeyHandler = { activeKeyHandler = it },
-                                onUnregisterKeyHandler = { if (activeKeyHandler === it) activeKeyHandler = null },
-                            )
+                                GlassesScreen.DETAIL_CARDS -> GlassesEtymologyCards(
+                                    isActive = isActive,
+                                    stackState = detailStackState,
+                                    lastDetailWordId = lastDetailWordId,
+                                    onDetailWordShown = { lastDetailWordId = it },
+                                    onBackToMap = { screen = GlassesScreen.MAP },
+                                    onRegisterKeyHandler = { activeKeyHandler = it },
+                                    onUnregisterKeyHandler = { if (activeKeyHandler === it) activeKeyHandler = null },
+                                )
+                            }
                         }
                     }
                 }
@@ -267,6 +277,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
 
     @Composable
     private fun GlassesEtymologyCards(
+        isActive: Boolean,
         stackState: StackState,
         lastDetailWordId: String?,
         onDetailWordShown: (String?) -> Unit,
@@ -288,7 +299,8 @@ class ProjectedEtymoActivity : ComponentActivity() {
         var scrollJob by remember { mutableStateOf<Job?>(null) }
         var pendingTargetIndex by remember { mutableStateOf<Int?>(null) }
 
-        LaunchedEffect(activeWordId) {
+        LaunchedEffect(isActive, activeWordId) {
+            if (!isActive) return@LaunchedEffect
             if (activeWordId != lastDetailWordId) {
                 pendingTargetIndex = null
                 scrollJob?.cancelAndJoin()
@@ -368,7 +380,8 @@ class ProjectedEtymoActivity : ComponentActivity() {
         val currentOnLeft by rememberUpdatedState { scrollBy(-1) }
         val currentOnRight by rememberUpdatedState { scrollBy(+1) }
         val currentOnActivate by rememberUpdatedState { triggerTopCardAction() }
-        DisposableEffect(Unit) {
+        DisposableEffect(isActive) {
+            if (!isActive) return@DisposableEffect onDispose {}
             val handler = GlassesKeyHandler(
                 onLeft = { currentOnLeft() },
                 onRight = { currentOnRight() },

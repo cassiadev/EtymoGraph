@@ -94,6 +94,7 @@ internal fun GlassesMapHud(
     state: ExplorerState,
     learned: Set<String>,
     viewMode: GlassesMapViewMode,
+    isActive: Boolean,
     focusOnModeChip: Boolean,
     onFocusOnModeChipChange: (Boolean) -> Unit,
     confirmExitPending: Boolean,
@@ -113,8 +114,10 @@ internal fun GlassesMapHud(
     }
     val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) {
-        runCatching { focusRequester.requestFocus() }
+    LaunchedEffect(isActive) {
+        if (isActive) {
+            runCatching { focusRequester.requestFocus() }
+        }
     }
 
     val currentFocus: GlassesMapFocus? =
@@ -151,7 +154,8 @@ internal fun GlassesMapHud(
     val currentOnLeft by rememberUpdatedState { step(-1) }
     val currentOnRight by rememberUpdatedState { step(+1) }
     val currentOnActivate by rememberUpdatedState { activateFocused() }
-    DisposableEffect(Unit) {
+    DisposableEffect(isActive) {
+        if (!isActive) return@DisposableEffect onDispose {}
         val handler = GlassesKeyHandler(
             onLeft = { currentOnLeft() },
             onRight = { currentOnRight() },
@@ -167,7 +171,7 @@ internal fun GlassesMapHud(
             .background(Color.Black)
             // 간접 포인터 이벤트는 포커스 대상에서 조상(앞쪽) 모디파이어로 전파되므로 focusTarget 앞에 둔다.
             .onIndirectPointerGesture(
-                enabled = true,
+                enabled = isActive,
                 onSwipeForward = { step(+1) },
                 onSwipeBackward = { step(-1) },
                 onClick = { activateFocused() },
