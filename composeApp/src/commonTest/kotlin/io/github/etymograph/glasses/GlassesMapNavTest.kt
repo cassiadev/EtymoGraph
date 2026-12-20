@@ -5,6 +5,8 @@ import io.github.etymograph.explorer.ExplorerState
 import io.github.etymograph.explorer.withExpanded
 import io.github.etymograph.explorer.withNewRoot
 import io.github.etymograph.explorer.withSelection
+import io.github.etymograph.graph.GraphLayout
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -77,5 +79,99 @@ class GlassesMapNavTest {
         // 조감도 모드에서는 노드가 많아도 펼쳐진 전체 노드를 모두 포함한다.
         val overview = GlassesMapNav.framingTargetIds(SampleLexicon, selected, GlassesMapViewMode.OVERVIEW)
         assertEquals(large.positions.keys, overview)
+    }
+
+    @Test
+    fun computeCameraHandlesMissingFramingIdsWithoutNaN() {
+        val state = ExplorerState().withNewRoot(SampleLexicon, "en:father")
+        val camera = GlassesMapNav.computeCamera(
+            state = state,
+            framingIds = setOf("nonexistent:id"),
+            selectedId = state.selectedId,
+            viewMode = GlassesMapViewMode.FOCUS,
+            viewWidthPx = 450f,
+            viewHeightPx = 300f,
+            dpPx = 1f,
+        )
+        assertTrue(camera.panX.isFinite() && camera.panY.isFinite() && camera.scale.isFinite())
+    }
+
+    @Test
+    fun computeCameraKeepsSelectedChipInsideBoundsAndAvoidsAdjacentOverlap() {
+        var large = ExplorerState().withNewRoot(SampleLexicon, "en:father")
+        for (id in listOf("ang:faeder", "gem-pro:fader", "ine-pro:ph2ter", "la:pater", "la:paternalis")) {
+            if (id in large.positions) {
+                large = large.withExpanded(SampleLexicon, id)
+            }
+        }
+        val selected = large.withSelection("la:pater")
+        val overviewCam = GlassesMapNav.computeCamera(
+            state = selected,
+            framingIds = GlassesMapNav.framingTargetIds(SampleLexicon, selected, GlassesMapViewMode.OVERVIEW),
+            selectedId = "la:pater",
+            viewMode = GlassesMapViewMode.OVERVIEW,
+            viewWidthPx = 450f,
+            viewHeightPx = 280f,
+            dpPx = 1f,
+        )
+        assertTrue(overviewCam.scale in GlassesMapNav.OVERVIEW_MIN_SCALE..GlassesMapNav.MAX_SCALE)
+
+        // 조감도·포커스 최소 배율 모두에서 인접 노드 간격(MIN_DX * scale)이 칩 너비 + 배지 여백보다 커야 겹치지 않는다.
+        val overviewSpacingDp = GraphLayout.MIN_DX * GlassesMapNav.OVERVIEW_MIN_SCALE
+        assertTrue(GlassesMapNav.nodeWidthDp(GlassesMapNav.OVERVIEW_MIN_SCALE) + 5f < overviewSpacingDp)
+        val focusSpacingDp = GraphLayout.MIN_DX * GlassesMapNav.FOCUS_MIN_SCALE
+        assertEquals(90f, GlassesMapNav.nodeWidthDp(GlassesMapNav.FOCUS_MIN_SCALE))
+        assertTrue(GlassesMapNav.nodeWidthDp(GlassesMapNav.FOCUS_MIN_SCALE) + 6f < focusSpacingDp)
+
+        // 조감도 모드에서는 가장자리 단어 카드(배지 포함)까지 모두 화면 경계(450×280) 안에 들어와 잘리지 않아야 한다.
+        val overviewHalfW = GlassesMapNav.nodeWidthDp(overviewCam.scale) / 2f + 5f
+        val overviewHalfH = GlassesMapNav.nodeHeightDp(overviewCam.scale) / 2f + 5f
+        for ((id, pos) in selected.positions) {
+            val sx = overviewCam.panX + pos.x * overviewCam.scale
+            val sy = overviewCam.panY + pos.y * overviewCam.scale
+            assertTrue(abs(sx) + overviewHalfW <= 225f, "overview node $id clipped horizontally: sx=$sx halfW=$overviewHalfW")
+            assertTrue(abs(sy) + overviewHalfH <= 140f, "overview node $id clipped vertically: sy=$sy halfH=$overviewHalfH")
+        }
+
+        // 포커스 모드에서 선택 노드 중심은 화면 경계 안쪽(칩 절반 너비 이상 여유)에 머물러야 한다.
+        val focusCam = GlassesMapNav.computeCamera(
+            state = selected,
+            framingIds = GlassesMapNav.framingTargetIds(SampleLexicon, selected, GlassesMapViewMode.FOCUS),
+            selectedId = "la:pater",
+            viewMode = GlassesMapViewMode.FOCUS,
+            viewWidthPx = 450f,
+            viewHeightPx = 280f,
+            dpPx = 1f,
+        )
+        val selPos = selected.positions.getValue("la:pater")
+        val screenOffsetX = focusCam.panX + selPos.x * focusCam.scale
+        val screenOffsetY = focusCam.panY + selPos.y * focusCam.scale
+        assertTrue(abs(screenOffsetX) + GlassesMapNav.nodeWidthDp(focusCam.scale) / 2f <= 225f)
+        assertTrue(abs(screenOffsetY) + GlassesMapNav.nodeHeightDp(focusCam.scale) / 2f <= 140f)
+    }
+
+    @Test
+    fun computeCameraBinarySearchNeverOvershootsNarrowSpan() {
+        // spanX = 312dp (두 노드 간격이 칩 기울기와 비슷한 경우)에서도 오버슈트 없이 availW 안에 정확히 들어맞아야 한다.
+        val state = ExplorerState(
+            positions = mapOf(
+                "a" to io.github.etymograph.graph.Point(-156f, 0f),
+                "b" to io.github.etymograph.graph.Point(156f, 0f),
+            ),
+            selectedId = "a",
+        )
+        val viewWidth = 386f // marginX = 8dp 양쪽 → availW = 370dp
+        val cam = GlassesMapNav.computeCamera(
+            state = state,
+            framingIds = setOf("a", "b"),
+            selectedId = "a",
+            viewMode = GlassesMapViewMode.OVERVIEW,
+            viewWidthPx = viewWidth,
+            viewHeightPx = 280f,
+            dpPx = 1f,
+        )
+        val renderedSpan = 312f * cam.scale + GlassesMapNav.nodeWidthDp(cam.scale) + 10f
+        assertTrue(renderedSpan <= 370f + 0.01f, "expected <= 370, got $renderedSpan (scale=${cam.scale})")
+        assertTrue(renderedSpan >= 369f, "expected near-tight fit, got $renderedSpan (scale=${cam.scale})")
     }
 }
