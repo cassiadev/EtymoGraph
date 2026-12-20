@@ -21,6 +21,9 @@ EXTRA = "←→"
 def needed_text():
     chars = set()
     for path in glob.glob(os.path.join(ROOT, "composeApp/src/*Main/kotlin/**/*.kt"), recursive=True):
+        # Android Display Glasses 전용 패키지는 웹 번들에 포함하지 않는다.
+        if "/glasses/" in path.replace("\\", "/"):
+            continue
         with open(path, encoding="utf-8") as f:
             chars |= {c for c in f.read() if 0xAC00 <= ord(c) <= 0xD7A3}
     return "".join(sorted(chars)) + EXTRA
