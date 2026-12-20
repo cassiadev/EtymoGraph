@@ -66,8 +66,10 @@ import io.github.etymograph.ui.etymoHeadwordFontFamily
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 private enum class GlassesScreen {
     MAP,
@@ -288,8 +290,9 @@ class ProjectedEtymoActivity : ComponentActivity() {
 
         LaunchedEffect(activeWordId) {
             if (activeWordId != lastDetailWordId) {
-                scrollJob?.cancel()
                 pendingTargetIndex = null
+                scrollJob?.cancelAndJoin()
+                scrollJob = null
                 if (cards.isNotEmpty()) {
                     stackState.scrollToItem(0)
                 }
@@ -304,7 +307,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
             if (cards.isEmpty()) return
             val baseIndex = pendingTargetIndex ?: stackState.topItem
             val target = (baseIndex + delta).coerceIn(0, cards.lastIndex)
-            if (target == stackState.topItem && pendingTargetIndex == null && stackState.topItemOffsetFraction == 0f) return
+            if (target == stackState.topItem && pendingTargetIndex == null && abs(stackState.topItemOffsetFraction) < 0.001f) return
             pendingTargetIndex = target
             scrollJob?.cancel()
             scrollJob = scope.launch {
@@ -315,9 +318,9 @@ class ProjectedEtymoActivity : ComponentActivity() {
                     val revealPx = with(density) { 18.dp.roundToPx() }
                     val pageSizePx = (stackViewportHeightPx - revealPx).toFloat()
                     if (pageSizePx > 0f) {
-                        val currentPos = stackState.topItem + stackState.topItemOffsetFraction
-                        val totalDistance = (target - currentPos) * pageSizePx
                         stackState.scroll(MutatePriority.PreventUserInput) {
+                            val currentPos = stackState.topItem + stackState.topItemOffsetFraction
+                            val totalDistance = (target - currentPos) * pageSizePx
                             var prev = 0f
                             animate(
                                 initialValue = 0f,
