@@ -1,12 +1,16 @@
 package io.github.etymograph.android
 
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -21,6 +25,8 @@ import androidx.xr.projected.ProjectedContext
 import androidx.xr.projected.experimental.ExperimentalProjectedApi
 import io.github.etymograph.App
 import io.github.etymograph.QuietButton
+import io.github.etymograph.ui.EtymoSurfaceColor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalProjectedApi::class)
@@ -29,12 +35,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // EtymoTheme는 항상 밝은 종이색 바탕이므로 다크 모드 폰에서도 상태·내비게이션 바 아이콘을 어둡게 유지한다.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+        )
         EtymoSession.ensureLoaded(this)
         observeGlassesConnection()
 
         setContent {
-            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            BackHandler(enabled = EtymoSession.explorer.history.isNotEmpty()) {
+                EtymoSession.previousMap()
+            }
+            Box(Modifier.fillMaxSize().background(EtymoSurfaceColor).safeDrawingPadding()) {
                 App(
                     onLearnedChange = { EtymoSession.updateLearned(this@MainActivity, it) },
                     explorerState = EtymoSession.explorer,
@@ -59,10 +72,12 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                runCatching {
+                try {
                     ProjectedContext.isProjectedDeviceConnected(this@MainActivity, coroutineContext)
                         .collect { connected -> isGlassesConnected = connected }
-                }.onFailure {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
                     isGlassesConnected = false
                 }
             }
