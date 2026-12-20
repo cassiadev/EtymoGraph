@@ -1,7 +1,7 @@
 # EtymoGraph
 
 단어 하나에서 시작해 언어와 시대를 넘나드는 어원 지도를 펼쳐 보는 학습 앱입니다. 지금은 출처를 확인한 표본 데이터(단어 53개, 관계 51개)로 동작합니다.
-Kotlin Multiplatform(KMP)과 Compose Multiplatform(CMP)으로 만들고, 브라우저에서는 Kotlin/Wasm(WebAssembly)으로 실행합니다.
+Kotlin Multiplatform(KMP)과 Compose Multiplatform(CMP)으로 만들고, 브라우저(Kotlin/Wasm)와 Android 스마트폰·Display Glasses(Android XR)에서 실행합니다.
 
 ## 실행 방법
 
@@ -46,6 +46,14 @@ h.test(HandlerClass=functools.partial(NoCache, directory='composeApp/build/dist/
 ```bash
 ./gradlew :composeApp:wasmJsTest
 ```
+
+Android / Display Glasses(Android XR) 빌드·테스트·Lint (`minSdk 30`, `compileSdk 37.2`, AGP 9.5.0):
+
+```bash
+./gradlew :androidApp:assembleDebug :composeApp:testAndroidHostTest :androidApp:lintDebug
+```
+
+Android XR 안경 대응 설계·사양과 향후 로드맵(음성 검색, 카메라 OCR, 유선 XR 공간 패널)은 [`docs/xr-glasses-spec.md`](docs/xr-glasses-spec.md)에 정리해 두었습니다.
 
 한글 문구나 데이터를 바꾼 뒤에는 앱에 넣은 한글 글꼴(쓰는 글자만 담은 부분집합)을 다시 만듭니다. 소스에 쓰인 한글 목록을 Google Fonts API에 보내 그 글자만 담은 Noto Sans KR을 받습니다.
 
@@ -137,6 +145,7 @@ composeApp/src/
 │   ├── data/         SampleData.kt (단어, 관계, 출처 링크)
 │   ├── graph/        GraphLayout.kt (시대 층·어파 칸에 맞춘 결정적 증분 배치)
 │   ├── explorer/     ExplorerState.kt (펼친 지도 상태와 순수 상태 전환 함수)
+│   ├── glasses/      GlassesDeck.kt, GlassesMapNav.kt (Display Glasses 카드 덱·지도 탐색 순수 Kotlin 모델)
 │   ├── ui/           Viewport.kt (이동·확대 상태, 화면 맞춤 계산), FocusTracker.kt (화면에 보여야 할 노드 선택),
 │   │                 ViewportAnimator.kt (화면 움직임 애니메이션을 한 번에 하나만 실행),
 │   │                 GraphView.kt (시대 층·어파 칸·연결선 Canvas + 시대 이름 칸 + 노드 컴포저블 + 제스처 + 범례),
@@ -145,11 +154,20 @@ composeApp/src/
 │   └── App.kt        루트 상태와 화면 배치
 ├── commonMain/composeResources/font/noto_serif.ttf     표제어 글꼴 (OFL, licenses/NotoSerif-OFL.txt)
 ├── commonMain/composeResources/font/noto_sans_kr.ttf   앱에 쓰는 한글만 담은 글꼴 (OFL, licenses/NotoSansKR-OFL.txt)
-├── commonTest/       Lexicon·GraphLayout·EdgeGeometry·ExplorerState·Viewport·FocusTracker·DisplayText·계보 단위 테스트
+├── commonTest/       Lexicon·GraphLayout·EdgeGeometry·ExplorerState·Viewport·FocusTracker·DisplayText·Glasses 단위 테스트
 └── wasmJsMain/       main.kt (ComposeViewport 진입점, 글꼴 미리 불러오기, localStorage 연동), index.html, styles.css
+
+androidApp/src/main/
+├── AndroidManifest.xml         스마트폰 MainActivity + XR_PROJECTED ProjectedEtymoActivity 선언
+├── res/                        Adaptive Icon(mipmap-anydpi, drawable) 및 안경 검정 테마(values/themes.xml)
+└── kotlin/io/github/etymograph/android/
+    ├── MainActivity.kt          스마트폰 진입점(App() + 안경 연결 감지·투사 버튼)
+    ├── EtymoSession.kt          폰↔안경 실시간 상태 동기화 및 SharedPreferences 저장
+    ├── ProjectedEtymoActivity.kt Display Glasses 투사 액티비티 및 Glimmer 상세 카드 덱
+    └── GlassesMapHud.kt         Display Glasses 전용 투명 어원 지도 HUD
 ```
 
-그 밖에 `scripts/update_korean_font.py`(한글 글꼴 부분집합 갱신)와 `licenses/`(글꼴 라이선스)가 있습니다.
+그 밖에 `docs/xr-glasses-spec.md`(Android XR 사양·로드맵), `scripts/update_korean_font.py`(한글 글꼴 부분집합 갱신), `licenses/`(글꼴 라이선스)가 있습니다.
 
 설계 요점:
 
@@ -163,7 +181,7 @@ composeApp/src/
   - 어파 칸에 속한 단어는 가운데에서 90dp 안쪽으로 들어가지 않아, 두 칸이 겹치지 않습니다.
   - 같은 입력에는 항상 같은 결과가 나오고 기존 노드는 움직이지 않습니다. 물리 기반(force-directed) 레이아웃은 쓰지 않았습니다.
 - **그리기 방식**: 시대 층 바탕·어파 칸·연결선·화살표·라벨은 하나의 `Canvas`에, 노드와 어파 칸 이름은 컴포저블로 그립니다. 시대 이름 칸(`EraGutter`)은 지도와 같은 세로 변환으로 따로 그립니다. 노드를 컴포저블로 만든 이유는 클릭 판정, 텍스트 렌더링, 접근성 의미(semantics)를 Compose가 처리하게 하기 위해서입니다. 노드를 전체 그래프의 `graphicsLayer` 안에 두는 대신 각자 화면 좌표에 배치해, 부모 영역 밖에 놓인 자식의 클릭 판정 문제를 피했습니다.
-- **학습 기록 저장**: `App`은 `initialLearned`·`onLearnedChange`만 받고, 저장 방식은 플랫폼 진입점(`wasmJsMain/main.kt`)이 정합니다. 웹은 `js()` 상호운용으로 `localStorage`를 읽고 쓰며, 사생활 보호 모드 등에서 예외가 나면 기록 없이 동작합니다.
+- **학습 기록 저장 및 상태 주입**: `App`은 `initialLearned`·`onLearnedChange`뿐 아니라 다중 화면 동기화용 외부 상태(`explorerState`·`onExplorerStateChange`·`learnedState`)도 받을 수 있으며, 저장 방식은 플랫폼 진입점(웹은 `wasmJsMain/main.kt`의 `localStorage`, Android는 `EtymoSession.kt`의 `SharedPreferences`)이 정합니다. 웹은 `js()` 상호운용으로 `localStorage`를 읽고 쓰며, 사생활 보호 모드 등에서 예외가 나면 기록 없이 동작합니다.
 
 ## 라이브러리와 버전
 
@@ -218,7 +236,7 @@ composeApp/src/
 
 | 항목 | 방법 | 결과 |
 |---|---|---|
-| 단위 테스트 44개 | `./gradlew :composeApp:wasmJsTest`, Karma + Chrome Headless 157 | 44개 통과, 실패 0(2026-11-13, JBR 25.0.4에서 다시 실행). 두 손가락 제스처 회귀 테스트와 같은 단어 재검색 회귀 테스트는 수정 전 코드로 되돌리면 실패하는 것도 확인 |
+| 단위 테스트 58개 | `./gradlew :composeApp:wasmJsTest` / `:composeApp:testAndroidHostTest` | 기존 코어 44개 + Display Glasses 14개 = 58개 통과(웹·Android 호스트 양쪽), 실패 0. 두 손가락 제스처 회귀 테스트와 같은 단어 재검색 회귀 테스트는 수정 전 코드로 되돌리면 실패하는 것도 확인 |
 | 배포용 Wasm 빌드 | `./gradlew :composeApp:wasmJsBrowserDistribution` | 성공. 앱 Wasm 2.9MB + skiko.wasm 8.6MB + JS 0.3MB. webpack이 경고 3건을 보고했지만 Gradle 출력에 내용이 나오지 않아 확인하지 못함 |
 | 개발용 웹 빌드 실행 | `wasmJsBrowserDevelopmentRun` | 성공 (http://localhost:8080) |
 | 시나리오 A: 검색과 탐색 | Claude 데스크톱 앱 내장 브라우저(Chromium 152), 배포 빌드, 시대 층 디자인 적용 후 다시 확인 | 통과. father 검색 → 4개 노드가 층·칸에 맞춰 표시 → fæder·*fadēr·pater·paternālis를 차례로 펼침(기존 노드 위치 유지, 새 노드가 보이도록 화면 이동) → 선택한 단어의 계보가 붉게, 상세 패널 계보가 단계로 표시 |
@@ -284,4 +302,4 @@ composeApp/src/
 - 한 층에 단어가 많아지면 지도가 가로로 길어집니다. 층 안 두 줄 배치나 접기 기능 검토
 - 라틴어와 고대 프랑스어가 같은 "고대 · 고전어" 층이라, 같은 층 안의 계승(cohors → cort)이 생깁니다. 층을 고전어와 중세어로 나누는 방안 검토
 - 창 크기가 바뀌면 지도를 자동으로 다시 맞출지 검토(지금은 `전체` 버튼으로 맞춤)
-- Android 타깃 추가 시 `model`·`graph`·`explorer`는 그대로 쓰고 저장소만 `SharedPreferences`/DataStore로 구현
+- Android 타깃(`:androidApp`) 및 Display Glasses 초안 구현 완료 — 향후 음성 검색·카메라 OCR·유선 XR 안경 공간 패널(`SpatialPanel`) 확장 계획은 [`docs/xr-glasses-spec.md`](docs/xr-glasses-spec.md) 참고

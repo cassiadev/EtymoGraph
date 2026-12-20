@@ -7,6 +7,7 @@ import androidx.compose.material.Shapes
 import androidx.compose.material.lightColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -75,15 +76,23 @@ internal fun relationColor(type: RelationType): Color = when (type) {
     RelationType.TRANSLATION_EQUIVALENT -> Palette.Faint
 }
 
+/** 앱 루트 배경과 동일한 지면 색(플랫폼 진입점의 edge-to-edge 배경 맞춤용). */
+val EtymoSurfaceColor: Color = Palette.Surface
+
 /** 표제어 글꼴. 옛 문자(ḗ, ḱ, æ, þ)까지 갖춘 세리프가 필요해 Noto Serif를 번들했다(OFL, licenses/ 참고). */
 internal val LocalHeadwordFont = staticCompositionLocalOf<FontFamily> { FontFamily.Serif }
 
 @Composable
+fun etymoHeadwordFontFamily(): FontFamily {
+    val normal = Font(Res.font.noto_serif, FontWeight.Normal)
+    val semiBold = Font(Res.font.noto_serif, FontWeight.SemiBold)
+    val bold = Font(Res.font.noto_serif, FontWeight.Bold)
+    return remember(normal, semiBold, bold) { FontFamily(normal, semiBold, bold) }
+}
+
+@Composable
 internal fun EtymoTheme(content: @Composable () -> Unit) {
-    val headword = FontFamily(
-        Font(Res.font.noto_serif, FontWeight.Normal),
-        Font(Res.font.noto_serif, FontWeight.SemiBold),
-    )
+    val headword = etymoHeadwordFontFamily()
     MaterialTheme(
         colors = lightColors(
             primary = Palette.Ink,

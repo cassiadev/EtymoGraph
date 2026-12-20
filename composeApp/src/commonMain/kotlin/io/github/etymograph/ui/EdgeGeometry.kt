@@ -5,7 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import kotlin.math.abs
 
 /** 화면 좌표의 3차 베지어 곡선 하나. 연결선과 그 라벨·화살촉 위치를 함께 정한다. */
-internal class Curve(val start: Offset, val c1: Offset, val c2: Offset, val end: Offset) {
+class Curve(val start: Offset, val c1: Offset, val c2: Offset, val end: Offset) {
     fun pointAt(t: Float): Offset {
         val u = 1 - t
         return start * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + end * (t * t * t)
@@ -25,7 +25,7 @@ internal class Curve(val start: Offset, val c1: Offset, val c2: Offset, val end:
  * 층이 다르면 위아래 면의 가운데를 S자로 잇는다. 같은 층이면 두 단어 위로 넘어가는 호로 이어,
  * 사이에 있는 단어를 가로지르거나 그 단어와 이어진 것처럼 보이지 않게 하고 라벨 둘 자리도 남긴다.
  */
-internal fun curveBetween(from: Rect, to: Rect): Curve {
+fun curveBetween(from: Rect, to: Rect): Curve {
     val sameRow = abs(from.center.y - to.center.y) < from.height / 2
     if (!sameRow) {
         val down = to.center.y > from.center.y

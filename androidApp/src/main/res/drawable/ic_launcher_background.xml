@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 어원 사전 지면 바탕 -->
+    <path
+        android:fillColor="#FBF8F2"
+        android:pathData="M0,0 H108 V108 H0 Z" />
+
+    <!-- 시대 층 구분 괘선 -->
+    <path
+        android:pathData="M0,54 L108,54"
+        android:strokeWidth="1.5"
+        android:strokeColor="#E4DBCB" />
+</vector>
