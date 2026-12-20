@@ -159,7 +159,7 @@ composeApp/src/
 
 androidApp/src/main/
 ├── AndroidManifest.xml         스마트폰 MainActivity + XR_PROJECTED ProjectedEtymoActivity 선언
-├── res/drawable/ic_launcher.xml  앱 런처 벡터 아이콘
+├── res/                        Adaptive Icon(mipmap-anydpi, drawable) 및 안경 검정 테마(values/themes.xml)
 └── kotlin/io/github/etymograph/android/
     ├── MainActivity.kt          스마트폰 진입점(App() + 안경 연결 감지·투사 버튼)
     ├── EtymoSession.kt          폰↔안경 실시간 상태 동기화 및 SharedPreferences 저장
@@ -181,7 +181,7 @@ androidApp/src/main/
   - 어파 칸에 속한 단어는 가운데에서 90dp 안쪽으로 들어가지 않아, 두 칸이 겹치지 않습니다.
   - 같은 입력에는 항상 같은 결과가 나오고 기존 노드는 움직이지 않습니다. 물리 기반(force-directed) 레이아웃은 쓰지 않았습니다.
 - **그리기 방식**: 시대 층 바탕·어파 칸·연결선·화살표·라벨은 하나의 `Canvas`에, 노드와 어파 칸 이름은 컴포저블로 그립니다. 시대 이름 칸(`EraGutter`)은 지도와 같은 세로 변환으로 따로 그립니다. 노드를 컴포저블로 만든 이유는 클릭 판정, 텍스트 렌더링, 접근성 의미(semantics)를 Compose가 처리하게 하기 위해서입니다. 노드를 전체 그래프의 `graphicsLayer` 안에 두는 대신 각자 화면 좌표에 배치해, 부모 영역 밖에 놓인 자식의 클릭 판정 문제를 피했습니다.
-- **학습 기록 저장**: `App`은 `initialLearned`·`onLearnedChange`만 받고, 저장 방식은 플랫폼 진입점(`wasmJsMain/main.kt`)이 정합니다. 웹은 `js()` 상호운용으로 `localStorage`를 읽고 쓰며, 사생활 보호 모드 등에서 예외가 나면 기록 없이 동작합니다.
+- **학습 기록 저장 및 상태 주입**: `App`은 `initialLearned`·`onLearnedChange`뿐 아니라 다중 화면 동기화용 외부 상태(`explorerState`·`onExplorerStateChange`·`learnedState`)도 받을 수 있으며, 저장 방식은 플랫폼 진입점(웹은 `wasmJsMain/main.kt`의 `localStorage`, Android는 `EtymoSession.kt`의 `SharedPreferences`)이 정합니다. 웹은 `js()` 상호운용으로 `localStorage`를 읽고 쓰며, 사생활 보호 모드 등에서 예외가 나면 기록 없이 동작합니다.
 
 ## 라이브러리와 버전
 
@@ -236,7 +236,7 @@ androidApp/src/main/
 
 | 항목 | 방법 | 결과 |
 |---|---|---|
-| 단위 테스트 44개 | `./gradlew :composeApp:wasmJsTest`, Karma + Chrome Headless 157 | 44개 통과, 실패 0(2026-11-13, JBR 25.0.4에서 다시 실행). 두 손가락 제스처 회귀 테스트와 같은 단어 재검색 회귀 테스트는 수정 전 코드로 되돌리면 실패하는 것도 확인 |
+| 단위 테스트 58개 | `./gradlew :composeApp:wasmJsTest` / `:composeApp:testAndroidHostTest` | 기존 코어 44개 + Display Glasses 14개 = 58개 통과(웹·Android 호스트 양쪽), 실패 0. 두 손가락 제스처 회귀 테스트와 같은 단어 재검색 회귀 테스트는 수정 전 코드로 되돌리면 실패하는 것도 확인 |
 | 배포용 Wasm 빌드 | `./gradlew :composeApp:wasmJsBrowserDistribution` | 성공. 앱 Wasm 2.9MB + skiko.wasm 8.6MB + JS 0.3MB. webpack이 경고 3건을 보고했지만 Gradle 출력에 내용이 나오지 않아 확인하지 못함 |
 | 개발용 웹 빌드 실행 | `wasmJsBrowserDevelopmentRun` | 성공 (http://localhost:8080) |
 | 시나리오 A: 검색과 탐색 | Claude 데스크톱 앱 내장 브라우저(Chromium 152), 배포 빌드, 시대 층 디자인 적용 후 다시 확인 | 통과. father 검색 → 4개 노드가 층·칸에 맞춰 표시 → fæder·*fadēr·pater·paternālis를 차례로 펼침(기존 노드 위치 유지, 새 노드가 보이도록 화면 이동) → 선택한 단어의 계보가 붉게, 상세 패널 계보가 단계로 표시 |
