@@ -44,8 +44,20 @@ sealed interface GlassesCard {
         val other: WordNode,
         val edge: RelationEdge,
     ) : GlassesCard {
+        /** 선택 단어 관점에서 본 관계 역할 라벨(방향 있는 관계는 조상/후대·출처/차용어 구분). */
+        val roleLabelKo: String
+            get() {
+                val otherIsSource = edge.toId == other.id
+                return when (edge.type) {
+                    RelationType.INHERITED_FROM -> if (otherIsSource) "계승 · 조상" else "계승 · 후대"
+                    RelationType.BORROWED_FROM -> if (otherIsSource) "차용 · 출처" else "차용 · 받아들인 말"
+                    RelationType.DERIVED_FROM -> if (otherIsSource) "파생 · 바탕" else "파생 · 파생어"
+                    else -> edge.type.labelKo
+                }
+            }
+
         override val key: String get() = "related:${edge.type.name}:${other.id}"
-        override val chipLabel: String get() = "${edge.type.labelKo} $index/$total"
+        override val chipLabel: String get() = "$roleLabelKo $index/$total"
     }
 
     /** 폰을 꺼내지 않고 안경에서 다음 미학습(또는 표본) 단어로 이어서 복습하는 카드. */
@@ -63,25 +75,27 @@ sealed interface GlassesCard {
  * [selectedId]가 없으면 첫 복습 후보 단어를 기준으로 시작해 빈 화면을 피한다.
  */
 object GlassesDeck {
-    fun reviewCandidates(lexicon: Lexicon, learned: Set<String>): List<WordNode> {
+    private fun reviewPool(lexicon: Lexicon): List<WordNode> {
         val modernEnglish = lexicon.words.filter { it.language == Language.ENGLISH }
-        val pool = modernEnglish.ifEmpty { lexicon.words }
-        val unlearned = pool.filter { it.id !in learned }
-        val done = pool.filter { it.id in learned }
+        return modernEnglish.ifEmpty { lexicon.words }
+    }
+
+    fun reviewCandidates(lexicon: Lexicon, learned: Set<String>): List<WordNode> {
+        val (unlearned, done) = reviewPool(lexicon).partition { it.id !in learned }
         return unlearned + done
     }
 
     fun nextReviewWord(lexicon: Lexicon, currentId: String?, learned: Set<String>): WordNode? {
-        val candidates = reviewCandidates(lexicon, learned)
-        if (candidates.isEmpty()) return null
-        val unlearnedOther = candidates.firstOrNull { it.id != currentId && it.id !in learned }
-        if (unlearnedOther != null) return unlearnedOther
-        val currentIndex = candidates.indexOfFirst { it.id == currentId }
-        return if (currentIndex >= 0 && candidates.size > 1) {
-            candidates[(currentIndex + 1) % candidates.size]
+        val pool = reviewPool(lexicon)
+        if (pool.isEmpty()) return null
+        val currentIndex = pool.indexOfFirst { it.id == currentId }
+        val orderedOthers = if (currentIndex >= 0) {
+            if (pool.size == 1) return null
+            (1 until pool.size).map { offset -> pool[(currentIndex + offset) % pool.size] }
         } else {
-            candidates.firstOrNull { it.id != currentId } ?: candidates.first()
+            pool
         }
+        return orderedOthers.firstOrNull { it.id !in learned } ?: orderedOthers.first()
     }
 
     fun build(lexicon: Lexicon, selectedId: String?, learned: Set<String>): List<GlassesCard> {
@@ -93,11 +107,11 @@ object GlassesDeck {
             ancestry.forEach { add(it.toId) }
         }
 
-        // 동계어(COGNATE_OF)를 먼저 보여 주고, 나머지 연결 단어는 관계 순서대로 정리한다.
+        // 동계어(COGNATE_OF)를 먼저 보여 주고, 나머지 연결 단어는 관계 우선순위로 정렬한 뒤 대상별로 하나씩 남긴다.
         val relatedEdges = lexicon.relationsOf(targetId)
             .filter { it.otherEnd(targetId) !in ancestryNodeIds }
-            .distinctBy { it.otherEnd(targetId) }
             .sortedBy { relationPriority(it.type) }
+            .distinctBy { it.otherEnd(targetId) }
 
         val cards = mutableListOf<GlassesCard>()
         cards += GlassesCard.Headword(
