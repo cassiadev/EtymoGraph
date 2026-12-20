@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 광학 시스루 Display Glasses용 순수 검정(#000000 = 투명) 바탕 Material 테마 -->
+    <style name="Theme.EtymoGraph.Glasses" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

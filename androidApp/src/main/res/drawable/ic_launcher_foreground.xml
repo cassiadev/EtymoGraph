@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 조상에서 좌·우 어파로 갈라지는 어원 곡선 (66dp 안전 영역 안) -->
+    <path
+        android:pathData="M54,34 C54,50 38,50 38,70"
+        android:strokeWidth="3.2"
+        android:strokeColor="#B8402A"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,34 C54,50 70,50 70,70"
+        android:strokeWidth="2.8"
+        android:strokeColor="#1F1B16"
+        android:strokeLineCap="round" />
+
+    <!-- 조어 · 게르만어파 · 이탈리아어파 노드 -->
+    <path
+        android:fillColor="#B8402A"
+        android:pathData="M54,27 A7,7 0 1,1 53.99,27 Z" />
+    <path
+        android:fillColor="#2F5E8E"
+        android:pathData="M38,63.5 A6.5,6.5 0 1,1 37.99,63.5 Z" />
+    <path
+        android:fillColor="#8A3A2E"
+        android:pathData="M70,63.5 A6.5,6.5 0 1,1 69.99,63.5 Z" />
+</vector>

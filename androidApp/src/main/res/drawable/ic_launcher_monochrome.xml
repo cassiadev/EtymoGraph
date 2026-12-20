@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 테마 아이콘용 단색 어원 곡선과 노드 -->
+    <path
+        android:pathData="M54,34 C54,50 38,50 38,70"
+        android:strokeWidth="3.2"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,34 C54,50 70,50 70,70"
+        android:strokeWidth="2.8"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,27 A7,7 0 1,1 53.99,27 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M38,63.5 A6.5,6.5 0 1,1 37.99,63.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M70,63.5 A6.5,6.5 0 1,1 69.99,63.5 Z" />
+</vector>
