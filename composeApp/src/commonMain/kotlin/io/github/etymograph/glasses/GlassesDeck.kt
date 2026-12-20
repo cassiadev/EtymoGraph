@@ -60,8 +60,8 @@ sealed interface GlassesCard {
         override val chipLabel: String get() = "$roleLabelKo $index/$total"
     }
 
-    /** 폰을 꺼내지 않고 안경에서 다음 미학습(또는 표본) 단어로 이어서 복습하는 카드. */
-    data class NextReview(
+    /** 폰을 꺼내지 않고 안경에서 다음 미학습(또는 표본) 단어로 이어서 탐색하는 카드. */
+    data class NextWord(
         val word: WordNode,
         val unlearnedCount: Int,
     ) : GlassesCard {
@@ -71,22 +71,22 @@ sealed interface GlassesCard {
 }
 
 /**
- * 선택한 단어([selectedId])에 대한 안경 HUD 카드 덱을 만든다.
- * [selectedId]가 없으면 첫 복습 후보 단어를 기준으로 시작해 빈 화면을 피한다.
+ * 선택한 단어([selectedId])에 대한 안경 HUD 상세 카드 덱을 만든다.
+ * [selectedId]가 없으면 첫 후보 단어를 기준으로 시작해 빈 화면을 피한다.
  */
 object GlassesDeck {
-    private fun reviewPool(lexicon: Lexicon): List<WordNode> {
+    private fun wordPool(lexicon: Lexicon): List<WordNode> {
         val modernEnglish = lexicon.words.filter { it.language == Language.ENGLISH }
         return modernEnglish.ifEmpty { lexicon.words }
     }
 
-    fun reviewCandidates(lexicon: Lexicon, learned: Set<String>): List<WordNode> {
-        val (unlearned, done) = reviewPool(lexicon).partition { it.id !in learned }
+    fun wordCandidates(lexicon: Lexicon, learned: Set<String>): List<WordNode> {
+        val (unlearned, done) = wordPool(lexicon).partition { it.id !in learned }
         return unlearned + done
     }
 
-    fun nextReviewWord(lexicon: Lexicon, currentId: String?, learned: Set<String>): WordNode? {
-        val pool = reviewPool(lexicon)
+    fun nextWord(lexicon: Lexicon, currentId: String?, learned: Set<String>): WordNode? {
+        val pool = wordPool(lexicon)
         if (pool.isEmpty()) return null
         val currentIndex = pool.indexOfFirst { it.id == currentId }
         val orderedOthers = if (currentIndex >= 0) {
@@ -99,7 +99,7 @@ object GlassesDeck {
     }
 
     fun build(lexicon: Lexicon, selectedId: String?, learned: Set<String>): List<GlassesCard> {
-        val targetId = selectedId ?: reviewCandidates(lexicon, learned).firstOrNull()?.id ?: return emptyList()
+        val targetId = selectedId ?: wordCandidates(lexicon, learned).firstOrNull()?.id ?: return emptyList()
         val word = lexicon.word(targetId)
         val ancestry = lexicon.ancestryOf(targetId)
         val ancestryNodeIds = buildSet {
@@ -140,9 +140,9 @@ object GlassesDeck {
             )
         }
 
-        val unlearnedCount = reviewCandidates(lexicon, learned).count { it.id !in learned && it.id != targetId }
-        nextReviewWord(lexicon, targetId, learned)?.let { next ->
-            cards += GlassesCard.NextReview(word = next, unlearnedCount = unlearnedCount)
+        val unlearnedCount = wordCandidates(lexicon, learned).count { it.id !in learned && it.id != targetId }
+        nextWord(lexicon, targetId, learned)?.let { next ->
+            cards += GlassesCard.NextWord(word = next, unlearnedCount = unlearnedCount)
         }
         return cards
     }

@@ -322,7 +322,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
                     onBackToMap()
                 }
 
-                is GlassesCard.NextReview -> {
+                is GlassesCard.NextWord -> {
                     EtymoSession.openWord(card.word.id)
                     onBackToMap()
                 }
@@ -399,7 +399,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
                             },
                         )
 
-                        is GlassesCard.NextReview -> NextReviewCard(
+                        is GlassesCard.NextWord -> NextWordCard(
                             card = card,
                             headwordFont = headwordFont,
                             modifier = cardModifier,
@@ -576,8 +576,8 @@ private fun RelatedWordCard(
 }
 
 @Composable
-private fun NextReviewCard(
-    card: GlassesCard.NextReview,
+private fun NextWordCard(
+    card: GlassesCard.NextWord,
     headwordFont: FontFamily,
     modifier: Modifier = Modifier,
     onOpenNext: () -> Unit,
@@ -586,7 +586,7 @@ private fun NextReviewCard(
     val detail = if (card.unlearnedCount > 0) {
         "미학습 표본 단어 ${card.unlearnedCount}개 남음"
     } else {
-        "표본 단어 복습을 이어서 진행합니다."
+        "표본 단어 탐색을 이어서 진행합니다."
     }
     ActionCard(
         modifier = modifier,

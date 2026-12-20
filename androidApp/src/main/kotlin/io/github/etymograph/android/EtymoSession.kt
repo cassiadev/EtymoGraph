@@ -56,7 +56,7 @@ internal object EtymoSession {
 
     fun ensureMapStarted() {
         if (explorer.positions.isNotEmpty()) return
-        val starter = GlassesDeck.reviewCandidates(SampleLexicon, learned).firstOrNull()?.id ?: return
+        val starter = GlassesDeck.wordCandidates(SampleLexicon, learned).firstOrNull()?.id ?: return
         explorer = explorer.withNewRoot(SampleLexicon, starter)
     }
 

@@ -42,7 +42,7 @@ AGP 9부터는 `com.android.application`과 KMP 플러그인을 같은 모듈에
 
 - 광학 시스루(검정 `#000000` = 투명) 바탕의 **풀스크린 투명 어원 지도 HUD** + **Glimmer 상세 카드 덱** 2단계 구조.
   - 지도 화면: `GlassesMapNav` 순수 Kotlin 모델로 현대어(아래)→조상(위) 방향·같은 층 왼→오 순회, 전용 상단 바의 `[조감도/포커스]` 칩을 마지막 순회 슬롯에 통합해 화면 안에서 즉시 전환(기본값은 `포커스`).
-  - 상세 카드 덱: `TitleChip` + `VerticalStack` + `ActionCard`(표제어 · `ancestryOf()` 계보 · 동계어 우선 연결 · 다음 미학습 복습 카드, `AnnotatedString` 아래 첨자 스타일 유지).
+  - 상세 카드 덱: `TitleChip` + `VerticalStack` + `ActionCard`(표제어 · `ancestryOf()` 계보 · 동계어 우선 연결 · 다음 단어 카드, `AnnotatedString` 아래 첨자 스타일 유지).
   - 입력·안전장치: 안경다리 터치패드 + 에뮬레이터 가상 D-pad(`←`/`→`/`↑`/`중앙`·`Enter`) 대응, 지도 화면 아래 스와이프 시 이전 지도 복원 또는 2회 스와이프 종료로 오종료 방지.
   - 일반 스마트폰에서는 안경이 연결된 경우에만 상단 `안경에 투사` 버튼을 표시해 일반 폰 UX를 방해하지 않음.
 - `ProjectedEtymoActivity`를 별도 `taskAffinity` + `singleTask`로 분리해 폰 태스크와 충돌 방지, `removePresentationModeChangedListener`로 생명주기 정리, `:androidApp:lintDebug` 0에러·0경고 유지.

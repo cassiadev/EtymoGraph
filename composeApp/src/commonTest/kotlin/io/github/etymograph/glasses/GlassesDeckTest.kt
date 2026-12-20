@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 class GlassesDeckTest {
     @Test
-    fun fatherDeckContainsHeadwordAncestryCognatesAndNextReview() {
+    fun fatherDeckContainsHeadwordAncestryCognatesAndNextWord() {
         val cards = GlassesDeck.build(SampleLexicon, "en:father", learned = emptySet())
 
         val headword = assertIs<GlassesCard.Headword>(cards.first())
@@ -31,20 +31,20 @@ class GlassesDeckTest {
         assertTrue(related.isNotEmpty())
         assertEquals(RelationType.COGNATE_OF, related.first().edge.type)
 
-        val next = assertIs<GlassesCard.NextReview>(cards.last())
+        val next = assertIs<GlassesCard.NextWord>(cards.last())
         assertNotEquals("en:father", next.word.id)
     }
 
     @Test
-    fun learnedStatusReflectedInHeadwordAndSkippedForNextReview() {
-        val firstReview = GlassesDeck.reviewCandidates(SampleLexicon, emptySet()).first()
-        val cards = GlassesDeck.build(SampleLexicon, firstReview.id, learned = setOf(firstReview.id))
+    fun learnedStatusReflectedInHeadwordAndSkippedForNextWord() {
+        val firstWord = GlassesDeck.wordCandidates(SampleLexicon, emptySet()).first()
+        val cards = GlassesDeck.build(SampleLexicon, firstWord.id, learned = setOf(firstWord.id))
 
         val headword = assertIs<GlassesCard.Headword>(cards.first())
         assertEquals(true, headword.isLearned)
 
-        val next = assertIs<GlassesCard.NextReview>(cards.last())
-        assertNotEquals(firstReview.id, next.word.id)
+        val next = assertIs<GlassesCard.NextWord>(cards.last())
+        assertNotEquals(firstWord.id, next.word.id)
     }
 
     @Test
@@ -63,12 +63,12 @@ class GlassesDeckTest {
     }
 
     @Test
-    fun nextReviewWordAdvancesAcrossUnlearnedWordsWithoutPingPong() {
+    fun nextWordAdvancesAcrossUnlearnedWordsWithoutPingPong() {
         val visited = mutableListOf<String>()
-        var current = GlassesDeck.reviewCandidates(SampleLexicon, emptySet()).first().id
+        var current = GlassesDeck.wordCandidates(SampleLexicon, emptySet()).first().id
         visited += current
         repeat(4) {
-            val next = GlassesDeck.nextReviewWord(SampleLexicon, current, learned = emptySet())
+            val next = GlassesDeck.nextWord(SampleLexicon, current, learned = emptySet())
             assertTrue(next != null)
             visited += next.id
             current = next.id
@@ -77,7 +77,7 @@ class GlassesDeckTest {
     }
 
     @Test
-    fun nextReviewWordReturnsNullForSingleWordLexicon() {
+    fun nextWordReturnsNullForSingleWordLexicon() {
         val onlyWord = WordNode(
             id = "en:solo",
             language = Language.ENGLISH,
@@ -88,7 +88,7 @@ class GlassesDeckTest {
             sourceUrls = listOf("https://example.com"),
         )
         val lexicon = Lexicon(listOf(onlyWord), emptyList())
-        assertNull(GlassesDeck.nextReviewWord(lexicon, "en:solo", emptySet()))
+        assertNull(GlassesDeck.nextWord(lexicon, "en:solo", emptySet()))
     }
 
     @Test
