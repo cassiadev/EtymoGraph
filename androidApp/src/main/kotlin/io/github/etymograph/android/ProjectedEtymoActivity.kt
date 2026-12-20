@@ -180,6 +180,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
                                 confirmExitPending = true
                             }
                         }
+                        // 뒤로 가기 전환 시 단일 정적 프레임이 투사 디스플레이(GC_GlCompositor)에 플러시되지 않는 문제를 막기 위해 Crossfade를 유지한다.
                         Crossfade(
                             targetState = screen,
                             animationSpec = tween(durationMillis = 160),
@@ -300,7 +301,12 @@ class ProjectedEtymoActivity : ComponentActivity() {
         var pendingTargetIndex by remember { mutableStateOf<Int?>(null) }
 
         LaunchedEffect(isActive, activeWordId) {
-            if (!isActive) return@LaunchedEffect
+            if (!isActive) {
+                pendingTargetIndex = null
+                scrollJob?.cancelAndJoin()
+                scrollJob = null
+                return@LaunchedEffect
+            }
             if (activeWordId != lastDetailWordId) {
                 pendingTargetIndex = null
                 scrollJob?.cancelAndJoin()
@@ -316,7 +322,7 @@ class ProjectedEtymoActivity : ComponentActivity() {
         val currentCard = cards.getOrNull(stackState.topItem) ?: cards.firstOrNull()
 
         fun scrollBy(delta: Int) {
-            if (cards.isEmpty()) return
+            if (!isActive || cards.isEmpty()) return
             val baseIndex = pendingTargetIndex ?: stackState.topItem
             val target = (baseIndex + delta).coerceIn(0, cards.lastIndex)
             if (target == stackState.topItem && pendingTargetIndex == null && abs(stackState.topItemOffsetFraction) < 0.001f) return
